@@ -1,4 +1,4 @@
-# Lía · LINO — Chatbot de atención al cliente
+# Lía · LINO — Chatbot de atención al cliente 2
 
 Chatbot académico de la tienda ficticia LINO. La asistente **Lía** responde con IA (Google Gemini) siguiendo el prompt del proyecto: catálogo, tallas y colores, carrito simulado, descuentos, envíos y preguntas frecuentes.
 
