@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lía · LINO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f1e8,#141a16);--ink:light-dark(#22261f,#ece6da);--olive:light-dark(#36513f,#2b4434);--card:light-dark(#ffffff,#1e2620);--me:light-dark(#36513f,#4d7a5c);--acc:light-dark(#e2674a,#f08466);--mute:light-dark(#6b6a5f,#a7a395);--line:light-dark(#e2d9c8,#2c352e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button,input{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--olive);color:#f6f1e8;padding:14px 16px}
+header .in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.av{width:46px;height:46px;border-radius:50%;background:#f6f1e8;display:grid;place-items:center;flex:none}
+header h1{font:700 22px/1.05 Outfit,sans-serif;margin:0}
+header p{margin:2px 0 0;font-size:13px;opacity:.85}
+.rs{margin-left:auto;background:transparent;color:#f6f1e8;border:1px solid rgba(246,241,232,.5);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+.rs:focus-visible,.chip:focus-visible,#send:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+<header><div class="in">
+<div class="av" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M9 6l-6 4 3 5 3-1v12h12V14l3 1 3-5-6-4c-1 2-3 3-6 3s-5-1-6-3z" fill="#e2674a"/><path d="M9 6c1 2 3 3 6 3s5-1 6-3" fill="none" stroke="#36513f" stroke-width="1.5"/></svg></div>
+<div><h1>Lía · LINO</h1><p>Asistente virtual de ropa casual</p></div>
+<button class="rs" id="reset" type="button">Reiniciar</button>
+</div></header>
+
+<style>
+main{flex:1;overflow-y:auto;padding:18px 14px 8px}
+.log{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.m{max-width:85%;padding:11px 14px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere}
+.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px}
+.me{align-self:flex-end;background:var(--me);color:#fff;border-bottom-right-radius:6px}
+.err{align-self:center;color:var(--acc);font-size:14px;text-align:center}
+.note{text-align:center;color:var(--mute);font-size:13px;margin:0 0 6px}
+.typing{color:var(--mute);font-style:italic}
+</style>
+<main id="scroller"><div class="log" id="log"><p class="note">Simulación académica: tienda ficticia, sin cobros ni envíos reales.</p></div></main>
+
+<style>
+footer{border-top:1px solid var(--line);background:var(--bg);padding:10px 14px max(12px,env(safe-area-inset-bottom))}
+.fin{max-width:760px;margin:0 auto}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.chips:empty{display:none}
+.chip{border:1.5px solid var(--olive);color:var(--ink);background:var(--card);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer;text-align:left}
+:root .chip{border-color:light-dark(#36513f,#4d7a5c)}
+.chip:hover{background:var(--olive);color:#fff}
+form{display:flex;gap:8px}
+#msg{flex:1;min-height:48px;border:1.5px solid var(--line);border-radius:999px;padding:0 18px;background:var(--card);color:var(--ink);font-size:16px}
+#msg:focus{outline:none;border-color:var(--olive)}
+#send{min-width:48px;min-height:48px;border:0;border-radius:999px;background:var(--acc);color:#fff;font-weight:700;padding:0 18px;cursor:pointer}
+#send:disabled{opacity:.5;cursor:default}
+</style>
+<footer><div class="fin">
+<div class="chips" id="chips"></div>
+<form id="f"><input id="msg" autocomplete="off" placeholder="Escribe un mensaje o un número…" aria-label="Mensaje"><button id="send" type="submit">Enviar</button></form>
+</div></footer>
+
+<script>
+{
+const WELCOME = "¡Hola! Soy Lía, tu asistente virtual de LINO.\nEstoy aquí para ayudarte a encontrar tu próxima prenda favorita.\n\n¿En qué puedo ayudarte hoy?\n\n1. Ver catálogo.\n2. Promociones y envíos.\n3. Preguntas frecuentes.";
+const $ = id => document.getElementById(id);
+const log=$('log'), chips=$('chips'), sc=$('scroller'), inp=$('msg'), btn=$('send');
+let msgs=[]; let busy=false;
+
+const esc = s => s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = s => esc(s).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+
+function bubble(role,text){
+  const d=document.createElement('div');
+  d.className='m '+(role==='user'?'me':'bot');
+  if(role==='user') d.textContent=text; else d.innerHTML=fmt(text);
+  log.appendChild(d); sc.scrollTop=sc.scrollHeight; return d;
+}
+function setChips(text){
+  chips.innerHTML='';
+  if(!text) return;
+  const opts=[...text.matchAll(/^\s*(\d{1,2})[.)]\s+(.+)$/gm)].map(m=>({n:m[1],t:m[2].replace(/\*\*/g,'').trim()}));
+  const seen=new Set();
+  opts.forEach(o=>{ if(seen.has(o.n)) return; seen.add(o.n);
+    const b=document.createElement('button'); b.type='button'; b.className='chip';
+    b.textContent=o.n+'. '+o.t.replace(/\.$/,''); b.onclick=()=>send(o.n); chips.appendChild(b); });
+}
+function render(){
+  log.querySelectorAll('.m,.err').forEach(e=>e.remove());
+  bubble('assistant',WELCOME);
+  msgs.forEach(m=>bubble(m.role,m.content));
+  const last=[...msgs].reverse().find(m=>m.role==='assistant');
+  setChips(last?last.content:WELCOME);
+}
+async function send(text){
+  text=(text||'').trim(); if(!text||busy) return;
+  busy=true; btn.disabled=true; inp.value=''; chips.innerHTML='';
+  msgs.push({role:'user',content:text}); bubble('user',text);
+  const out=bubble('assistant','Escribiendo…'); out.classList.add('typing');
+  try{
+    const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:msgs})});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok) throw {status:res.status,message:data.error};
+    const t=(data.reply||'').trim()||'Disculpa, no logré responder. ¿Podrías intentarlo de nuevo?';
+    out.classList.remove('typing'); out.innerHTML=fmt(t);
+    msgs.push({role:'assistant',content:t}); setChips(t);
+  }catch(e){
+    msgs.pop(); out.remove();
+    const er=document.createElement('div'); er.className='err';
+    er.textContent = e&&e.status===429 ? 'Hay muchas solicitudes ahora. Espera un momento y vuelve a intentar.' : (e&&e.message) || 'No se pudo enviar el mensaje. Intenta de nuevo.';
+    log.appendChild(er); inp.value=text;
+    const last=[...msgs].reverse().find(m=>m.role==='assistant'); setChips(last?last.content:WELCOME);
+  }finally{ busy=false; btn.disabled=false; sc.scrollTop=sc.scrollHeight; inp.focus(); }
+}
+$('f').addEventListener('submit',e=>{e.preventDefault();send(inp.value);});
+$('reset').addEventListener('click',()=>{ if(busy) return; msgs=[]; render(); });
+
+const start=d=>{ msgs=Array.isArray(d&&d.msgs)?d.msgs:[]; render(); };
+start({});
+}
+</script>
+</body>
+</html>
